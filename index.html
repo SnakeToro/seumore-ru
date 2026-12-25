@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>seumore — Rob Run Player</title>
+  <meta name="description" content="seumore — Rob Run Player. Личная страница.">
+  <meta name="theme-color" content="#070a12">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="seumore — Rob Run Player">
+  <meta property="og:description" content="Личная страница seumore.">
+  <meta property="og:image" content="rob-run-icon.png">
+
+  <link rel="icon" type="image/png" href="rob-run-icon.png">
+  <link rel="apple-touch-icon" href="rob-run-icon.png">
+
+  <style>
+    :root {
+      --bg: #070a12;
+      --text: #eef3ff;
+      --muted: #8d99b8;
+      --cyan: #6ee7ff;
+      --indigo: #7c5cff;
+      --pink: #ff5ca8;
+      --mx: 50%;
+      --my: 40%;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Мягкие светящиеся пятна на фоне */
+    .glow {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      opacity: 0.55;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .glow--1 {
+      width: 46vmax;
+      height: 46vmax;
+      left: -12vmax;
+      top: -14vmax;
+      background: radial-gradient(circle, var(--indigo) 0%, transparent 65%);
+      animation: drift1 16s ease-in-out infinite alternate;
+    }
+
+    .glow--2 {
+      width: 40vmax;
+      height: 40vmax;
+      right: -12vmax;
+      bottom: -14vmax;
+      background: radial-gradient(circle, var(--cyan) 0%, transparent 65%);
+      opacity: 0.35;
+      animation: drift2 19s ease-in-out infinite alternate;
+    }
+
+    .glow--3 {
+      width: 26vmax;
+      height: 26vmax;
+      right: 14vmax;
+      top: -8vmax;
+      background: radial-gradient(circle, var(--pink) 0%, transparent 65%);
+      opacity: 0.25;
+      animation: drift1 22s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes drift1 {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to   { transform: translate3d(6vmax, 5vmax, 0) scale(1.12); }
+    }
+
+    @keyframes drift2 {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to   { transform: translate3d(-5vmax, -4vmax, 0) scale(1.1); }
+    }
+
+    /* Лёгкая сетка поверх фона */
+    .grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 25%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 50%, #000 25%, transparent 100%);
+    }
+
+    /* Подсветка, следующая за курсором */
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(600px circle at var(--mx) var(--my), rgba(110, 231, 255, 0.08), transparent 60%);
+      transition: background 0.15s linear;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 32px 24px;
+      max-width: 100%;
+    }
+
+    .game-icon {
+      display: block;
+      width: clamp(104px, 24vw, 140px);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 28px;
+      border-radius: 24px;
+      object-fit: cover;
+      background: #0d1322;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 0 0 8px rgba(255, 255, 255, 0.025),
+        0 22px 60px -16px rgba(124, 92, 255, 0.75),
+        0 8px 28px -8px rgba(0, 0, 0, 0.7);
+      animation: pop 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Ник и танцующие коты по бокам */
+    .name-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2vw, 28px);
+    }
+
+    .name {
+      flex: 0 0 auto;            /* не сжимается в тесном ряду */
+      margin: 0 -0.06em 0 0;     /* компенсируем padding-right, чтобы ник остался по центру */
+      padding-right: 0.06em;     /* запас справа: при отрицательном letter-spacing последняя буква выходит за ширину текста, и градиент без запаса обрезал бы её */
+      font-size: clamp(1.9rem, 11.5vw, 7rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 15%, #b9c8ee 55%, #7f93c4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 34px rgba(110, 231, 255, 0.28));
+      animation: rise 0.9s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cat {
+      flex: 0 0 auto;
+      display: block;
+      width: clamp(58px, 12vw, 130px);
+      height: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+      filter:
+        drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55))
+        drop-shadow(0 0 20px rgba(124, 92, 255, 0.28));
+      animation:
+        rise 0.9s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both,
+        bob 1.05s 1.1s ease-in-out infinite;
+    }
+
+    .cat--right {
+      transform: scaleX(-1);
+      animation:
+        riseFlip 0.9s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both,
+        bob 1.05s 1.62s ease-in-out infinite;
+    }
+
+    .tagline {
+      margin: 22px 0 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: clamp(0.78rem, 2.2vw, 1.05rem);
+      font-weight: 600;
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      color: var(--muted);
+      animation: rise 0.9s 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .tagline::before,
+    .tagline::after {
+      content: "";
+      width: clamp(24px, 6vw, 56px);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(141, 153, 184, 0.7));
+    }
+
+    .tagline::after {
+      transform: scaleX(-1);
+    }
+
+    .tagline b {
+      font-weight: 600;
+      color: #c3d0f2;
+      padding-left: 0.42em; /* компенсируем letter-spacing справа */
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      margin-right: 4px;
+      animation: pulse 2.4s ease-in-out infinite;
+      vertical-align: middle;
+    }
+
+    .footer {
+      position: fixed;
+      bottom: 22px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      color: rgba(141, 153, 184, 0.55);
+      z-index: 1;
+      animation: rise 0.9s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes riseFlip {
+      from { opacity: 0; transform: translateY(18px) scaleX(-1); }
+      to   { opacity: 1; transform: translateY(0) scaleX(-1); }
+    }
+
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.8); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Коты слегка пританцовывают в такт */
+    @keyframes bob {
+      0%, 100% { translate: 0 0; }
+      50%      { translate: 0 -7px; }
+    }
+
+    @media (max-width: 520px) {
+      .card { padding: 24px 10px; }
+      .name {
+        letter-spacing: -0.045em;
+        margin-right: -0.065em;
+        padding-right: 0.065em;
+      }
+    }
+
+    /* Совсем узкие экраны (уже 320 px): чуть уменьшаем котов и отступы */
+    @media (max-width: 310px) {
+      .cat { width: 50px; }
+      .name-row { gap: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow glow--1" aria-hidden="true"></div>
+  <div class="glow glow--2" aria-hidden="true"></div>
+  <div class="glow glow--3" aria-hidden="true"></div>
+  <div class="grid" aria-hidden="true"></div>
+  <div class="spotlight" aria-hidden="true"></div>
+
+  <main class="card">
+    <img class="game-icon" src="rob-run-icon.png" alt="ROB RUN" width="512" height="512">
+    <div class="name-row">
+      <img class="cat cat--left" src="cat-white.gif" alt="" aria-hidden="true" draggable="false">
+      <h1 class="name">seumore</h1>
+      <img class="cat cat--right" src="cat-white.gif" alt="" aria-hidden="true" draggable="false">
+    </div>
+    <p class="tagline"><span class="dot" aria-hidden="true"></span><b>Rob Run Player</b></p>
+  </main>
+
+  <footer class="footer">© 2026 seumore</footer>
+
+  <script>
+    // Мягкая подсветка следует за курсором (только на устройствах с мышью)
+    (function () {
+      if (!window.matchMedia("(pointer: fine)").matches) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      var root = document.documentElement;
+      var targetX = 50, targetY = 40, x = 50, y = 40;
+
+      window.addEventListener("pointermove", function (e) {
+        targetX = (e.clientX / window.innerWidth) * 100;
+        targetY = (e.clientY / window.innerHeight) * 100;
+      });
+
+      (function tick() {
+        x += (targetX - x) * 0.08;
+        y += (targetY - y) * 0.08;
+        root.style.setProperty("--mx", x.toFixed(2) + "%");
+        root.style.setProperty("--my", y.toFixed(2) + "%");
+        requestAnimationFrame(tick);
+      })();
+    })();
+  </script>
+</body>
+</html>
