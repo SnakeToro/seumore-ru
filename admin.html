@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — seumore</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#070a12">
+  <meta name="description" content="Админ-панель сайта seumore: загрузка видео и ссылок.">
+
+  <link rel="icon" type="image/png" href="rob-run-icon.png">
+  <link rel="apple-touch-icon" href="rob-run-icon.png">
+
+  <style>
+    :root {
+      --bg: #070a12;
+      --text: #eef3ff;
+      --muted: #8d99b8;
+      --cyan: #6ee7ff;
+      --indigo: #7c5cff;
+      --pink: #ff5ca8;
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html, body { margin: 0; }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+      font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .glow {
+      position: fixed;
+      z-index: 0;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .glow--1 {
+      width: 50vmax;
+      height: 50vmax;
+      left: -16vmax;
+      top: -18vmax;
+      background: radial-gradient(circle, var(--indigo) 0%, transparent 65%);
+    }
+
+    .glow--2 {
+      width: 44vmax;
+      height: 44vmax;
+      right: -16vmax;
+      bottom: -18vmax;
+      background: radial-gradient(circle, var(--cyan) 0%, transparent 65%);
+      opacity: 0.25;
+    }
+
+    .gridbg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 25%, #000 20%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 25%, #000 20%, transparent 100%);
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px clamp(14px, 3vw, 32px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      object-fit: cover;
+    }
+
+    .brand em {
+      font-style: normal;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .brand:focus-visible,
+    .topbar__back:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+      border-radius: 10px;
+    }
+
+    .topbar__back {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .topbar__back:hover {
+      color: var(--text);
+      border-color: rgba(110, 231, 255, 0.4);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px clamp(14px, 3vw, 32px) 64px;
+    }
+
+    .panel {
+      margin-bottom: 20px;
+      padding: clamp(18px, 2.6vw, 28px);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: linear-gradient(180deg, rgba(20, 28, 50, 0.8), rgba(11, 16, 30, 0.88));
+      box-shadow: 0 24px 70px -34px rgba(0, 0, 0, 0.85);
+    }
+
+    .panel h1,
+    .panel h2 {
+      margin: 0 0 10px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .panel h1 {
+      padding-right: 0.05em;
+      font-size: clamp(1.7rem, 4.5vw, 2.3rem);
+      background: linear-gradient(180deg, #ffffff 15%, #b9c8ee 60%, #7f93c4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+
+    .panel h2 {
+      margin-bottom: 6px;
+      font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+    }
+
+    .lead {
+      margin: 0 0 20px;
+      max-width: 560px;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .lead b { color: #c3d0f2; font-weight: 600; }
+
+    .hint {
+      margin: 0 0 16px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    code {
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #dbe6ff;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 0.86em;
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Формы ---------- */
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"] {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(7, 10, 18, 0.65);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="url"]:focus {
+      border-color: rgba(110, 231, 255, 0.55);
+      background: rgba(7, 10, 18, 0.88);
+      box-shadow: 0 0 0 3px rgba(110, 231, 255, 0.14);
+    }
+
+    input::placeholder { color: rgba(141, 153, 184, 0.55); }
+
+    input:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 16px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check input {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .btns-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .auth-note {
+      margin: 18px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: rgba(141, 153, 184, 0.65);
+    }
+
+    /* ---------- Кнопки ---------- */
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s, opacity 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+      transform: none !important;
+    }
+
+    .btn--primary {
+      color: #fff;
+      background: linear-gradient(135deg, #7c5cff 0%, #5b7bff 55%, #6ee7ff 140%);
+      box-shadow: 0 12px 30px -12px rgba(124, 92, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .btn--primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 36px -12px rgba(110, 231, 255, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .btn--ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .btn--ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(110, 231, 255, 0.35);
+    }
+
+    .btn--danger:hover:not(:disabled) {
+      background: rgba(255, 92, 168, 0.16);
+      border-color: rgba(255, 92, 168, 0.5);
+      color: #ffd0e4;
+    }
+
+    .btn--sm {
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn.is-busy { opacity: 0.6; cursor: progress; }
+
+    .msg {
+      margin: 12px 0 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .msg:empty { display: none; }
+    .msg--ok { color: #86efac; }
+    .msg--err { color: #ff9ec4; }
+
+    /* ---------- Авторизация ---------- */
+
+    .panel--auth {
+      max-width: 600px;
+      margin: 4vh auto 20px;
+    }
+
+    .help {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .help summary {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      list-style: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #c3d0f2;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .help summary::-webkit-details-marker { display: none; }
+
+    .help summary::before {
+      content: "?";
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(110, 231, 255, 0.4);
+      background: rgba(110, 231, 255, 0.12);
+      color: var(--cyan);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .help summary:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 4px;
+      border-radius: 6px;
+    }
+
+    .help ol {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin: 14px 0 0;
+      padding-left: 20px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .help b { color: #dbe6ff; font-weight: 600; }
+
+    .help a { color: var(--cyan); }
+
+    .help__note {
+      margin: 14px 0 0;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: rgba(141, 153, 184, 0.8);
+    }
+
+    /* ---------- Рабочая область ---------- */
+
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      padding: 14px 18px;
+      border-radius: 16px;
+    }
+
+    .statusbar__info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .statusbar__info b { color: var(--text); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 12px #4ade80;
+      flex: 0 0 auto;
+    }
+
+    .cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+
+    .cols .panel { margin-bottom: 20px; }
+
+    /* ---------- Загрузка файла ---------- */
+
+    .drop {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 14px;
+      padding: 22px 16px;
+      border-radius: 16px;
+      border: 1.5px dashed rgba(110, 231, 255, 0.32);
+      background: rgba(7, 10, 18, 0.45);
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .drop:hover,
+    .drop.is-over {
+      border-color: rgba(110, 231, 255, 0.75);
+      background: rgba(110, 231, 255, 0.06);
+    }
+
+    .drop input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
+    }
+
+    .drop:focus-within {
+      border-color: rgba(110, 231, 255, 0.75);
+      box-shadow: 0 0 0 3px rgba(110, 231, 255, 0.14);
+    }
+
+    .drop__icon {
+      display: block;
+      color: var(--cyan);
+    }
+
+    .drop__icon svg { display: block; width: 28px; height: 28px; }
+
+    .drop__title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .drop__hint {
+      max-width: 100%;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .progress {
+      height: 8px;
+      margin-top: 14px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress > div {
+      width: 0%;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--indigo), var(--cyan));
+      box-shadow: 0 0 14px rgba(110, 231, 255, 0.6);
+      transition: width 0.15s linear;
+    }
+
+    /* ---------- Список роликов ---------- */
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .panel-head h2 { margin: 0; }
+
+    .pill {
+      display: inline-grid;
+      place-items: center;
+      min-width: 26px;
+      height: 24px;
+      margin-left: 6px;
+      padding: 0 8px;
+      border-radius: 99px;
+      background: rgba(110, 231, 255, 0.14);
+      border: 1px solid rgba(110, 231, 255, 0.35);
+      color: var(--cyan);
+      font-size: 0.74rem;
+      font-weight: 800;
+      vertical-align: middle;
+      letter-spacing: 0;
+    }
+
+    .v-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .v-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(7, 10, 18, 0.5);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .v-row:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(7, 10, 18, 0.68);
+    }
+
+    .v-row__thumb {
+      position: relative;
+      flex: 0 0 auto;
+      display: grid;
+      place-items: center;
+      width: 104px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      color: rgba(255, 255, 255, 0.55);
+      background:
+        radial-gradient(circle at 25% 20%, rgba(124, 92, 255, 0.45), transparent 60%),
+        radial-gradient(circle at 80% 85%, rgba(110, 231, 255, 0.28), transparent 55%),
+        linear-gradient(135deg, #182342 0%, #0e1730 60%, #1e1740 100%);
+    }
+
+    .v-row__thumb svg { display: block; width: 26px; height: 26px; }
+
+    .v-row__thumb img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .v-row__info {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .v-row__title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .v-row__sub {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .v-row__desc {
+      font-size: 0.8rem;
+      line-height: 1.4;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(124, 92, 255, 0.4);
+      background: rgba(124, 92, 255, 0.22);
+      color: #d8ccff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .tag--file,
+    .tag--direct {
+      border-color: rgba(110, 231, 255, 0.35);
+      background: rgba(110, 231, 255, 0.14);
+      color: #b8f1ff;
+    }
+
+    .tag--link {
+      border-color: rgba(255, 92, 168, 0.35);
+      background: rgba(255, 92, 168, 0.14);
+      color: #ffc3dc;
+    }
+
+    .v-row__actions {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      color: var(--text);
+      border-color: rgba(110, 231, 255, 0.45);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .icon-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .icon-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .v-row__edit {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .v-row__edit input { padding: 10px 12px; font-size: 0.88rem; }
+
+    .v-row__editbtns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty-msg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 30px 18px;
+      border-radius: 16px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      background: rgba(7, 10, 18, 0.35);
+      text-align: center;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .empty-msg p { margin: 0; max-width: 440px; }
+
+    @media (max-width: 820px) {
+      .cols { grid-template-columns: 1fr; gap: 0; }
+    }
+
+    @media (max-width: 620px) {
+      .v-row { flex-wrap: wrap; align-items: flex-start; }
+      .v-row__thumb { width: 84px; }
+      .v-row__info { flex: 1 1 0; }
+      .v-row__actions { width: 100%; justify-content: flex-start; padding-left: 98px; }
+      .v-row__edit { flex-basis: calc(100% - 98px); }
+    }
+
+    @media (max-width: 380px) {
+      .v-row__actions { padding-left: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="glow glow--1" aria-hidden="true"></div>
+  <div class="glow glow--2" aria-hidden="true"></div>
+  <div class="gridbg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="index.html">
+      <img src="rob-run-icon.png" alt="" width="34" height="34">
+      <span>seumore <em>· админка</em></span>
+    </a>
+    <a class="topbar__back" href="index.html">← На сайт</a>
+  </header>
+
+  <main class="wrap">
+    <!-- Вход -->
+    <section class="panel panel--auth" id="auth-card" aria-labelledby="auth-title">
+      <h1 id="auth-title">Админ-панель</h1>
+      <p class="lead">Здесь можно загрузить видеофайл или добавить ссылку на ролик. Список общий для обоих сайтов — <b>seumore.ru</b> и <b>seumore.online</b>.</p>
+
+      <!-- Шаг 1: логин и пароль -->
+      <div id="login-form" autocomplete="off">
+        <div class="field">
+          <label for="login-user">Логин</label>
+          <input type="text" id="login-user" name="username" placeholder="Логин" autocomplete="username" spellcheck="false" autocapitalize="off">
+        </div>
+        <div class="field">
+          <label for="login-pass">Пароль</label>
+          <input type="password" id="login-pass" name="password" placeholder="Пароль" autocomplete="current-password">
+        </div>
+        <div>
+          <button type="button" class="btn btn--primary" id="login-btn">Войти</button>
+        </div>
+      </div>
+
+      <!-- Шаг 2 (один раз на устройстве): GitHub-токен -->
+      <div id="token-step" hidden>
+        <p class="lead">Логин принят. Осталось один раз подключить GitHub-токен на этом устройстве — он запомнится в браузере, и в следующий раз токен вводить не придётся.</p>
+
+        <div class="field">
+          <label for="auth-token">GitHub-токен</label>
+          <input type="password" id="auth-token" placeholder="github_pat_… или ghp_…" autocomplete="off" spellcheck="false" autocapitalize="off">
+        </div>
+
+        <label class="check" for="auth-remember">
+          <input type="checkbox" id="auth-remember" checked>
+          Запомнить токен на этом устройстве
+        </label>
+
+        <div class="btns-row">
+          <button type="button" class="btn btn--primary" id="token-btn">Подключить</button>
+          <button type="button" class="btn btn--ghost" id="back-btn">Назад</button>
+        </div>
+
+        <details class="help">
+          <summary>Как получить токен (1 минута)</summary>
+          <ol>
+            <li>Открой <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub → Fine-grained tokens → Generate new token</a>.</li>
+            <li><b>Token name:</b> любое, например <code>seumore-admin</code>. <b>Expiration:</b> на твой выбор (90 дней или без срока).</li>
+            <li><b>Repository access:</b> <b>Only select repositories</b> → выбери <code>seumore-ru</code>.</li>
+            <li><b>Permissions → Repository permissions → Contents:</b> поставь <b>Read and write</b>. Остальные права не нужны.</li>
+            <li>Нажми <b>Generate token</b>, скопируй <code>github_pat_…</code> и вставь в поле выше.</li>
+          </ol>
+          <p class="help__note">Подойдёт и обычный (classic) токен: <a href="https://github.com/settings/tokens/new?scopes=public_repo&amp;description=seumore-admin" target="_blank" rel="noopener noreferrer">Settings → Tokens (classic) → Generate new token</a> с галочкой <code>public_repo</code>. Токен хранится только в этом браузере и отправляется только на <code>api.github.com</code>.</p>
+        </details>
+      </div>
+
+      <p class="msg" id="auth-msg" role="status" aria-live="polite"></p>
+
+      <p class="auth-note">Вход по логину и паролю — это простая защита от случайных посетителей (страница статическая, поэтому код открыт). Реальная защита загрузок — GitHub-токен: он хранится только на твоём устройстве.</p>
+    </section>
+
+    <!-- Рабочая область (после входа) -->
+    <div id="workspace" hidden>
+      <div class="panel statusbar">
+        <div class="statusbar__info">
+          <span class="status-dot" aria-hidden="true"></span>
+          Подключено: <b id="whoami">snaketoro</b> → <code>snaketoro/seumore-ru</code>
+        </div>
+        <button type="button" class="btn btn--ghost btn--sm" id="logout-btn">Выйти</button>
+      </div>
+
+      <div class="cols">
+        <section class="panel" aria-labelledby="upload-title">
+          <h2 id="upload-title">Загрузить видеофайл</h2>
+          <p class="hint">MP4 (H.264) или WebM, до 90 МБ; лучше короткие клипы до 30–50 МБ. Файл сохранится в репозитории <code>seumore-ru</code>, в папке <code>media/</code>.</p>
+
+          <div class="drop" id="drop-zone">
+            <input type="file" id="file-input" accept=".mp4,.webm,.mov,.m4v,.ogv,video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg" multiple aria-label="Выбрать видеофайлы">
+            <span class="drop__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="drop__title" id="drop-title">Выбери видеофайл или перетащи его сюда</span>
+            <span class="drop__hint" id="drop-hint">MP4, WebM, MOV, M4V или OGV · до 90 МБ</span>
+          </div>
+
+          <div class="field">
+            <label for="file-title">Название</label>
+            <input type="text" id="file-title" placeholder="Например: Лучший забег" maxlength="140" disabled>
+          </div>
+          <div class="field">
+            <label for="file-desc">Описание</label>
+            <input type="text" id="file-desc" placeholder="Необязательно" maxlength="300" disabled>
+          </div>
+
+          <button type="button" class="btn btn--primary" id="upload-btn">Загрузить</button>
+
+          <div class="progress" id="upload-progress" hidden><div id="upload-bar"></div></div>
+          <p class="msg" id="upload-msg" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="link-title-h">
+          <h2 id="link-title-h">Добавить ссылку</h2>
+          <p class="hint">YouTube, Rutube, VK Видео или прямая ссылка на MP4/WebM. Такие ролики откроются во всплывающем плеере. Другие сайты откроются в новой вкладке.</p>
+
+          <div class="field">
+            <label for="link-url">Ссылка</label>
+            <input type="url" id="link-url" placeholder="https://youtu.be/…" spellcheck="false" autocapitalize="off">
+          </div>
+          <div class="field">
+            <label for="link-title">Название</label>
+            <input type="text" id="link-title" placeholder="Например: Лучший забег" maxlength="140">
+          </div>
+          <div class="field">
+            <label for="link-desc">Описание</label>
+            <input type="text" id="link-desc" placeholder="Необязательно" maxlength="300">
+          </div>
+
+          <button type="button" class="btn btn--primary" id="link-btn">Добавить ссылку</button>
+          <p class="msg" id="link-msg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="list-title">
+        <div class="panel-head">
+          <h2 id="list-title">Ролики на сайте <span class="pill" id="list-count">0</span></h2>
+          <button type="button" class="btn btn--ghost btn--sm" id="reload-btn">Обновить</button>
+        </div>
+        <p class="hint">Порядок в списке — это порядок карточек на сайте. Изменения сохраняются в <code>videos.json</code> и появляются на сайте в течение 1–10 минут.</p>
+        <div class="v-list" id="list"></div>
+        <p class="msg" id="list-msg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // ===== Настройки =====
+      var REPO = { owner: "snaketoro", name: "seumore-ru", branch: "main" };
+      var LIST_PATH = "videos.json";
+      var MEDIA_DIR = "media";
+      var THUMB_DIR = "media/thumbs";
+      var SHARED_BASE = "https://seumore.ru/";
+      var TOKEN_KEY = "seumore-admin-token-v1";
+      var MAX_FILE_BYTES = 90 * 1024 * 1024;
+      var VIDEO_EXT = ["mp4", "webm", "mov", "m4v", "ogv"];
+
+      var TYPE_LABEL = {
+        youtube: "YouTube",
+        rutube: "Rutube",
+        vk: "VK Видео",
+        file: "Видео",
+        direct: "Видео",
+        link: "Ссылка"
+      };
+
+      var TRANSLIT = {
+        "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e",
+        "ж": "zh", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m",
+        "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u",
+        "ф": "f", "х": "h", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sch", "ъ": "",
+        "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya"
+      };
+
+      var GLYPH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>';
+
+      // ===== Элементы =====
+      var authCard = document.getElementById("auth-card");
+      var loginForm = document.getElementById("login-form");
+      var loginUser = document.getElementById("login-user");
+      var loginPass = document.getElementById("login-pass");
+      var loginBtn = document.getElementById("login-btn");
+      var tokenStep = document.getElementById("token-step");
+      var authToken = document.getElementById("auth-token");
+      var authRemember = document.getElementById("auth-remember");
+      var tokenBtn = document.getElementById("token-btn");
+      var backBtn = document.getElementById("back-btn");
+      var authMsg = document.getElementById("auth-msg");
+
+      var workspace = document.getElementById("workspace");
+      var whoami = document.getElementById("whoami");
+      var logoutBtn = document.getElementById("logout-btn");
+
+      var dropZone = document.getElementById("drop-zone");
+      var fileInput = document.getElementById("file-input");
+      var dropTitle = document.getElementById("drop-title");
+      var dropHint = document.getElementById("drop-hint");
+      var fileTitle = document.getElementById("file-title");
+      var fileDesc = document.getElementById("file-desc");
+      var uploadBtn = document.getElementById("upload-btn");
+      var uploadProgress = document.getElementById("upload-progress");
+      var uploadBar = document.getElementById("upload-bar");
+      var uploadMsg = document.getElementById("upload-msg");
+
+      var linkUrl = document.getElementById("link-url");
+      var linkTitle = document.getElementById("link-title");
+      var linkDesc = document.getElementById("link-desc");
+      var linkBtn = document.getElementById("link-btn");
+      var linkMsg = document.getElementById("link-msg");
+
+      var listCount = document.getElementById("list-count");
+      var reloadBtn = document.getElementById("reload-btn");
+      var listEl = document.getElementById("list");
+      var listMsg = document.getElementById("list-msg");
+
+      // ===== Состояние =====
+      var token = "";
+      var videosData = { videos: [] };
+      var listSha = null;
+      var loaded = false;
+      var editingId = null;
+      var unlockedInMemory = false;
+
+      // ===== Мелкие помощники =====
+      function h(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      function pad2(n) { return ("0" + n).slice(-2); }
+
+      function formatDate(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "";
+        return pad2(d.getDate()) + "." + pad2(d.getMonth() + 1) + "." + d.getFullYear();
+      }
+
+      function fmtSize(bytes) {
+        if (bytes < 1024) return bytes + " Б";
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " КБ";
+        return (bytes / (1024 * 1024)).toFixed(1) + " МБ";
+      }
+
+      function plural(n, one, few, many) {
+        var n10 = n % 10, n100 = n % 100;
+        if (n10 === 1 && n100 !== 11) return one;
+        if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+        return many;
+      }
+
+      function setMsg(node, text, kind) {
+        node.textContent = text || "";
+        node.className = "msg" + (kind ? " msg--" + kind : "");
+      }
+
+      function setBusy(btn, busy) {
+        btn.disabled = !!busy;
+        btn.classList.toggle("is-busy", !!busy);
+      }
+
+      function makeId() {
+        return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function toSharedUrl(path) {
+        if (!path) return "";
+        if (/^https?:\/\//i.test(path)) return path;
+        return SHARED_BASE + String(path).replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+      }
+
+      function adminThumbUrl(item) {
+        if (item.thumb) return toSharedUrl(item.thumb);
+        if (item.type === "youtube" && item.videoId && /^[A-Za-z0-9_-]{6,20}$/.test(item.videoId)) {
+          return "https://i.ytimg.com/vi/" + encodeURIComponent(item.videoId) + "/hqdefault.jpg";
+        }
+        return "";
+      }
+
+      function extOf(name) {
+        var m = /\.([A-Za-z0-9]+)$/.exec(String(name || ""));
+        return m ? m[1].toLowerCase() : "";
+      }
+
+      function errorText(err) {
+        if (!err) return "Неизвестная ошибка.";
+        if (err.status) {
+          if (err.status === 401) return "Токен неверный или истёк. Проверь его или создай новый.";
+          if (err.status === 403) {
+            if (/rate limit/i.test(err.message || "")) {
+              return "GitHub временно ограничил число запросов. Подожди немного и попробуй снова.";
+            }
+            return "Нет доступа (" + (err.message || "403") + "). Проверь, что у токена есть право Contents: Read and write на репозиторий seumore-ru.";
+          }
+          if (err.status === 404) return "Не найдено. Проверь, что токену дан доступ к репозиторию seumore-ru (и что в нём есть ветка main).";
+          if (err.status === 409) return "Конфликт версий: videos.json успели изменить в другом месте. Список обновлён — повтори действие.";
+          if (err.status === 413) return "Файл слишком большой для GitHub.";
+          if (err.status === 422) return "GitHub отклонил запрос: " + (err.message || "некорректные данные") + ". Если это видео — возможно, файл слишком большой или такое имя уже занято.";
+          return "Ошибка GitHub (" + err.status + "): " + (err.message || "без описания");
+        }
+        var text = err.message || "";
+        if (/failed to fetch|networkerror|load failed|aborted/i.test(text) || err.name === "AbortError") {
+          return "Нет связи с GitHub. Проверь интернет (или VPN/блокировщик) и попробуй снова.";
+        }
+        return text || "Что-то пошло не так. Попробуй ещё раз.";
+      }
+
+      // ===== Хранение токена =====
+      function readStoredToken() {
+        try {
+          var l = localStorage.getItem(TOKEN_KEY);
+          if (l) return { token: l, remember: true };
+          var s = sessionStorage.getItem(TOKEN_KEY);
+          if (s) return { token: s, remember: false };
+        } catch (e) {}
+        return null;
+      }
+
+      function saveStoredToken(value, remember) {
+        try {
+          localStorage.removeItem(TOKEN_KEY);
+          sessionStorage.removeItem(TOKEN_KEY);
+          if (remember) localStorage.setItem(TOKEN_KEY, value);
+          else sessionStorage.setItem(TOKEN_KEY, value);
+        } catch (e) {}
+      }
+
+      function clearStoredToken() {
+        try {
+          localStorage.removeItem(TOKEN_KEY);
+          sessionStorage.removeItem(TOKEN_KEY);
+        } catch (e) {}
+      }
+
+      // ===== GitHub API =====
+      function api(path, options) {
+        options = options || {};
+        var headers = {
+          "Accept": "application/vnd.github+json",
+          "Authorization": "Bearer " + token,
+          "X-GitHub-Api-Version": "2022-11-28"
+        };
+        if (options.body) headers["Content-Type"] = "application/json";
+        return fetch("https://api.github.com" + path, {
+          method: options.method || "GET",
+          headers: headers,
+          body: options.body || undefined,
+          cache: "no-store"
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var json = null;
+            try { json = text ? JSON.parse(text) : null; } catch (e) {}
+            if (!res.ok) {
+              var err = new Error((json && json.message) || ("HTTP " + res.status));
+              err.status = res.status;
+              err.data = json;
+              throw err;
+            }
+            return json;
+          });
+        });
+      }
+
+      function encodePath(path) {
+        return String(path).split("/").map(encodeURIComponent).join("/");
+      }
+
+      function repoPath(path) {
+        return "/repos/" + REPO.owner + "/" + REPO.name + "/contents/" + encodePath(path);
+      }
+
+      function getRepoFileMeta(path) {
+        return api(repoPath(path) + "?ref=" + encodeURIComponent(REPO.branch)).catch(function (err) {
+          if (err && err.status === 404) return null;
+          throw err;
+        });
+      }
+
+      function utf8FromBase64(b64) {
+        var bin = atob(String(b64 || "").replace(/\s+/g, ""));
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      function b64EncodeUtf8(text) {
+        var bytes = new TextEncoder().encode(text);
+        var bin = "";
+        var chunk = 0x8000;
+        for (var i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      // GET файла из репозитория: { sha, text } или null, если файла нет
+      function getRepoFile(path) {
+        return getRepoFileMeta(path).then(function (meta) {
+          if (!meta) return null;
+          if (!meta.content && meta.size) {
+            throw new Error("Файл " + path + " слишком большой, чтобы прочитать его через API.");
+          }
+          return { sha: meta.sha, text: utf8FromBase64(meta.content) };
+        });
+      }
+
+      // PUT файла с прогрессом отправки (XHR умеет onprogress)
+      function ghPut(path, payload, onProgress) {
+        return new Promise(function (resolve, reject) {
+          var xhr = new XMLHttpRequest();
+          xhr.open("PUT", "https://api.github.com" + repoPath(path));
+          xhr.setRequestHeader("Authorization", "Bearer " + token);
+          xhr.setRequestHeader("Accept", "application/vnd.github+json");
+          xhr.setRequestHeader("Content-Type", "application/json");
+          xhr.setRequestHeader("X-GitHub-Api-Version", "2022-11-28");
+          xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable && typeof onProgress === "function") onProgress(e.loaded / e.total);
+          };
+          xhr.onload = function () {
+            var json = null;
+            try { json = JSON.parse(xhr.responseText); } catch (e) {}
+            if (xhr.status >= 200 && xhr.status < 300) {
+              resolve(json);
+            } else {
+              var err = new Error((json && json.message) || ("HTTP " + xhr.status));
+              err.status = xhr.status;
+              err.data = json;
+              reject(err);
+            }
+          };
+          xhr.onerror = function () { reject(new Error("Ошибка сети при загрузке файла. Проверь интернет и попробуй снова.")); };
+          xhr.onabort = function () { reject(new Error("Загрузка отменена.")); };
+          xhr.send(JSON.stringify(payload));
+        });
+      }
+
+      function deleteRepoFile(path, message) {
+        return getRepoFileMeta(path).then(function (meta) {
+          if (!meta || !meta.sha) return false;
+          return api(repoPath(path), {
+            method: "DELETE",
+            body: JSON.stringify({ message: message, sha: meta.sha, branch: REPO.branch })
+          }).then(function () { return true; });
+        });
+      }
+
+      // ===== Вход: логин и пароль =====
+      // Логин и пароль хранятся в виде хешей FNV-1a с солью.
+      // Важно: страница статическая и открытая, поэтому это «замок на двери» от случайных людей,
+      // а настоящая защита загрузок — GitHub-токен, который хранится только в браузере владельца.
+      var ADMIN_USER_HASH = 0x1a9fa0d5;
+      var ADMIN_PASS_HASH = 0x2e25dbc4;
+      var UNLOCK_KEY = "seumore-admin-unlocked-v1";
+
+      function fnv1a(text) {
+        var h = 0x811c9dc5;
+        for (var i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return h >>> 0;
+      }
+
+      function checkCredentials(user, pass) {
+        return fnv1a("seumore::user::" + String(user || "").trim().toLowerCase()) === ADMIN_USER_HASH &&
+               fnv1a("seumore::pass::" + String(pass || "")) === ADMIN_PASS_HASH;
+      }
+
+      function isUnlocked() {
+        try {
+          if (sessionStorage.getItem(UNLOCK_KEY) === "ok") {
+            unlockedInMemory = true;
+            return true;
+          }
+          return false;
+        } catch (e) {
+          return unlockedInMemory;
+        }
+      }
+
+      function setUnlocked() {
+        unlockedInMemory = true;
+        try { sessionStorage.setItem(UNLOCK_KEY, "ok"); } catch (e) {}
+      }
+
+      function lockSession() {
+        unlockedInMemory = false;
+        try { sessionStorage.removeItem(UNLOCK_KEY); } catch (e) {}
+      }
+
+      // Показывает нужный шаг: "login" (логин + пароль) или "token" (подключение GitHub)
+      function showAuthStep(step) {
+        authCard.hidden = false;
+        workspace.hidden = true;
+        loginForm.hidden = step !== "login";
+        tokenStep.hidden = step !== "token";
+      }
+
+      function submitLogin() {
+        var user = loginUser.value;
+        var pass = loginPass.value;
+        if (!String(user).trim() || !pass) {
+          setMsg(authMsg, "Введи логин и пароль.", "err");
+          return;
+        }
+        if (!checkCredentials(user, pass)) {
+          setMsg(authMsg, "Неверный логин или пароль.", "err");
+          loginPass.value = "";
+          loginPass.focus();
+          return;
+        }
+        setUnlocked();
+        loginUser.value = "";
+        loginPass.value = "";
+        setMsg(authMsg, "");
+
+        var stored = readStoredToken();
+        if (stored) {
+          authToken.value = stored.token;
+          authRemember.checked = stored.remember;
+          showAuthStep("token");
+          setMsg(authMsg, "Вхожу…", "");
+          login(stored.token, stored.remember, true);
+        } else {
+          showAuthStep("token");
+          authToken.value = "";
+          try { authToken.focus(); } catch (e) {}
+        }
+      }
+
+      function submitToken() {
+        var value = String(authToken.value || "").trim();
+        if (!value) {
+          setMsg(authMsg, "Вставь GitHub-токен.", "err");
+          return;
+        }
+        login(value, authRemember.checked, false);
+      }
+
+      // ===== Вход: GitHub-токен =====
+      function enterApp(loginName) {
+        whoami.textContent = loginName || REPO.owner;
+        authCard.hidden = true;
+        workspace.hidden = false;
+        setMsg(authMsg, "");
+      }
+
+      function leaveApp() {
+        token = "";
+        clearStoredToken();
+        lockSession();
+        videosData = { videos: [] };
+        listSha = null;
+        loaded = false;
+        editingId = null;
+        loginUser.value = "";
+        loginPass.value = "";
+        authToken.value = "";
+        setMsg(authMsg, "");
+        setMsg(uploadMsg, "");
+        setMsg(linkMsg, "");
+        setMsg(listMsg, "");
+        uploadProgress.hidden = true;
+        listEl.innerHTML = "";
+        listCount.textContent = "0";
+        showAuthStep("login");
+        loginUser.focus();
+      }
+
+      function login(rawToken, remember, silent) {
+        var candidate = String(rawToken || "").trim();
+        if (!candidate) {
+          setMsg(authMsg, "Вставь GitHub-токен.", "err");
+          return Promise.resolve();
+        }
+        setBusy(loginBtn, true);
+        setBusy(tokenBtn, true);
+        if (!silent) setMsg(authMsg, "Проверяю токен…", "");
+        token = candidate;
+
+        return api("/repos/" + REPO.owner + "/" + REPO.name).then(function (repo) {
+          if (repo && repo.permissions && repo.permissions.push === false) {
+            throw new Error("У токена нет прав на запись в репозиторий seumore-ru. Нужно разрешение Contents: Read and write.");
+          }
+          var loginName = (repo && repo.owner && repo.owner.login) || REPO.owner;
+          return api("/user").then(function (me) {
+            if (me && me.login) loginName = me.login;
+            return loginName;
+          }).catch(function () { return loginName; });
+        }).then(function (loginName) {
+          saveStoredToken(candidate, remember);
+          setBusy(loginBtn, false);
+          setBusy(tokenBtn, false);
+          enterApp(loginName);
+          authToken.value = "";
+          return loadList();
+        }).catch(function (err) {
+          token = "";
+          var invalidToken = err && (err.status === 401 || err.status === 404);
+          if (invalidToken) clearStoredToken();
+          showAuthStep("token");
+          if (silent) {
+            setMsg(authMsg, invalidToken
+              ? "Сохранённый токен больше не действует — вставь новый."
+              : "Не удалось связаться с GitHub. Проверь интернет и нажми «Подключить» ещё раз.", "err");
+          } else {
+            setMsg(authMsg, errorText(err), "err");
+          }
+          setBusy(loginBtn, false);
+          setBusy(tokenBtn, false);
+        });
+      }
+
+      // ===== Список роликов (videos.json) =====
+      function normalizeList(list) {
+        var seen = {};
+        for (var i = 0; i < list.length; i++) {
+          var item = list[i];
+          if (!item || typeof item !== "object") continue;
+          if (!item.id || seen[item.id]) item.id = makeId();
+          seen[item.id] = true;
+        }
+      }
+
+      // Загружает свежий videos.json из репозитория (бросает ошибку при сбое)
+      function syncList() {
+        return getRepoFile(LIST_PATH).then(function (file) {
+          if (!file) {
+            videosData = { videos: [] };
+            listSha = null;
+          } else {
+            var parsed;
+            try {
+              parsed = JSON.parse(file.text);
+            } catch (e) {
+              throw new Error('Файл videos.json повреждён (это не JSON). Исправь или удали его в репозитории seumore-ru.');
+            }
+            if (!parsed || !Array.isArray(parsed.videos)) {
+              throw new Error('В videos.json нет массива "videos". Исправь файл в репозитории seumore-ru.');
+            }
+            normalizeList(parsed.videos);
+            videosData = parsed;
+            listSha = file.sha;
+          }
+          loaded = true;
+          editingId = null;
+          renderList();
+        });
+      }
+
+      function saveList(message) {
+        videosData.updated = new Date().toISOString();
+        var payload = {
+          message: message,
+          content: b64EncodeUtf8(JSON.stringify(videosData, null, 2) + "\n"),
+          branch: REPO.branch
+        };
+        if (listSha) payload.sha = listSha;
+        return api(repoPath(LIST_PATH), {
+          method: "PUT",
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (res && res.content && res.content.sha) listSha = res.content.sha;
+        });
+      }
+
+      function reloadQuietly() {
+        return syncList().catch(function (err) {
+          showListLoadError(err);
+        });
+      }
+
+      function showListLoadError(err) {
+        listEl.innerHTML = "";
+        listCount.textContent = "?";
+        var box = h("div", "empty-msg");
+        box.appendChild(h("p", "", "Не удалось загрузить список: " + errorText(err)));
+        var retry = h("button", "btn btn--ghost btn--sm", "Повторить");
+        retry.type = "button";
+        retry.addEventListener("click", function () { loadList(); });
+        box.appendChild(retry);
+        listEl.appendChild(box);
+      }
+
+      function loadList() {
+        return syncList().catch(function (err) {
+          showListLoadError(err);
+        });
+      }
+
+      function findIndexById(id) {
+        var list = (videosData && videosData.videos) || [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].id === id) return i;
+        }
+        return -1;
+      }
+
+      function renderList() {
+        listEl.innerHTML = "";
+        var list = (videosData && Array.isArray(videosData.videos)) ? videosData.videos : [];
+        listCount.textContent = String(list.length);
+
+        if (!list.length) {
+          var box = h("div", "empty-msg");
+          box.appendChild(h("p", "", "Пока ни одного ролика. Загрузи файл или добавь ссылку — ролик сразу появится в этом списке и на сайте."));
+          listEl.appendChild(box);
+          return;
+        }
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && typeof list[i] === "object") {
+            listEl.appendChild(buildRow(list[i], i, list.length));
+          }
+        }
+      }
+
+      function makeGlyph() {
+        var span = document.createElement("span");
+        span.innerHTML = GLYPH_SVG;
+        return span;
+      }
+
+      function makeRowThumb(item) {
+        var thumb = h("div", "v-row__thumb");
+        thumb.appendChild(makeGlyph());
+        var src = adminThumbUrl(item);
+        if (src) {
+          var img = new Image();
+          img.alt = "";
+          img.loading = "lazy";
+          img.addEventListener("error", function () {
+            if (img.parentNode) img.parentNode.removeChild(img);
+          });
+          img.src = src;
+          thumb.appendChild(img);
+        }
+        return thumb;
+      }
+
+      function buildRow(item, idx, total) {
+        var row = h("div", "v-row");
+        row.dataset.id = item.id || "";
+        var title = item.title || TYPE_LABEL[item.type] || "Видео";
+
+        // Режим редактирования
+        if (editingId && editingId === item.id) {
+          var form = h("div", "v-row__edit");
+          var titleInput = document.createElement("input");
+          titleInput.type = "text";
+          titleInput.value = title;
+          titleInput.placeholder = "Название";
+          titleInput.maxLength = 140;
+          titleInput.setAttribute("aria-label", "Название");
+          var descInput = document.createElement("input");
+          descInput.type = "text";
+          descInput.value = item.description || "";
+          descInput.placeholder = "Описание (необязательно)";
+          descInput.maxLength = 300;
+          descInput.setAttribute("aria-label", "Описание");
+          var editBtns = h("div", "v-row__editbtns");
+          var saveBtn = h("button", "btn btn--primary btn--sm", "Сохранить");
+          saveBtn.type = "button";
+          var cancelBtn = h("button", "btn btn--ghost btn--sm", "Отмена");
+          cancelBtn.type = "button";
+          saveBtn.addEventListener("click", function () { saveEdit(item.id, titleInput.value, descInput.value); });
+          cancelBtn.addEventListener("click", function () { editingId = null; renderList(); });
+          titleInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); saveBtn.click(); }
+          });
+          descInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") { e.preventDefault(); saveBtn.click(); }
+          });
+          editBtns.appendChild(saveBtn);
+          editBtns.appendChild(cancelBtn);
+          form.appendChild(titleInput);
+          form.appendChild(descInput);
+          form.appendChild(editBtns);
+          row.appendChild(makeRowThumb(item));
+          row.appendChild(form);
+          return row;
+        }
+
+        // Обычный вид
+        var info = h("div", "v-row__info");
+        info.appendChild(h("div", "v-row__title", title));
+        var sub = h("div", "v-row__sub");
+        sub.appendChild(h("span", "tag tag--" + (item.type || "link"), TYPE_LABEL[item.type] || "Видео"));
+        var added = formatDate(item.added);
+        if (added) sub.appendChild(document.createTextNode("· добавлено " + added));
+        info.appendChild(sub);
+        if (item.description) info.appendChild(h("div", "v-row__desc", item.description));
+
+        var actions = h("div", "v-row__actions");
+
+        var up = h("button", "icon-btn", "↑");
+        up.type = "button";
+        up.title = "Выше";
+        up.setAttribute("aria-label", "Переместить выше: " + title);
+        up.disabled = idx === 0;
+        up.addEventListener("click", function () { moveItem(item.id, -1); });
+
+        var down = h("button", "icon-btn", "↓");
+        down.type = "button";
+        down.title = "Ниже";
+        down.setAttribute("aria-label", "Переместить ниже: " + title);
+        down.disabled = idx === total - 1;
+        down.addEventListener("click", function () { moveItem(item.id, 1); });
+
+        var edit = h("button", "btn btn--ghost btn--sm", "Изменить");
+        edit.type = "button";
+        edit.addEventListener("click", function () {
+          editingId = item.id;
+          renderList();
+          var input = listEl.querySelector(".v-row__edit input");
+          if (input) { input.focus(); input.select(); }
+        });
+
+        var del = h("button", "btn btn--ghost btn--sm btn--danger", "Удалить");
+        del.type = "button";
+        del.addEventListener("click", function () { deleteItem(item.id); });
+
+        actions.appendChild(up);
+        actions.appendChild(down);
+        actions.appendChild(edit);
+        actions.appendChild(del);
+
+        row.appendChild(makeRowThumb(item));
+        row.appendChild(info);
+        row.appendChild(actions);
+        return row;
+      }
+
+      function moveItem(id, dir) {
+        var list = (videosData && videosData.videos) || [];
+        var idx = findIndexById(id);
+        var j = idx + dir;
+        if (idx < 0 || j < 0 || j >= list.length) return;
+        var tmp = list[idx];
+        list[idx] = list[j];
+        list[j] = tmp;
+        renderList();
+        saveList("videos: reorder").then(function () {
+          setMsg(listMsg, "Порядок сохранён.", "ok");
+        }).catch(function (err) {
+          reloadQuietly().then(function () {
+            setMsg(listMsg, errorText(err), "err");
+          });
+        });
+      }
+
+      function saveEdit(id, rawTitle, rawDesc) {
+        var idx = findIndexById(id);
+        if (idx < 0) { editingId = null; renderList(); return; }
+        var item = videosData.videos[idx];
+        var title = String(rawTitle || "").trim().slice(0, 140);
+        var desc = String(rawDesc || "").trim().slice(0, 300);
+        if (!title) title = item.title || TYPE_LABEL[item.type] || "Видео";
+        item.title = title;
+        item.description = desc;
+        editingId = null;
+        renderList();
+        saveList("videos: edit " + title.slice(0, 40)).then(function () {
+          setMsg(listMsg, "Изменения сохранены.", "ok");
+        }).catch(function (err) {
+          reloadQuietly().then(function () {
+            setMsg(listMsg, errorText(err), "err");
+          });
+        });
+      }
+
+      function deleteItem(id) {
+        var idx = findIndexById(id);
+        if (idx < 0) return;
+        var item = videosData.videos[idx];
+        var title = item.title || "Без названия";
+        var extra = item.type === "file" ? " Видеофайл тоже будет удалён из репозитория." : "";
+        if (!window.confirm("Удалить ролик «" + title + "»?" + extra)) return;
+
+        var removedFiles = [];
+        if (item.type === "file" && typeof item.file === "string" && item.file.indexOf(MEDIA_DIR + "/") === 0) {
+          removedFiles.push(item.file);
+        }
+        if (item.thumb && typeof item.thumb === "string" && item.thumb.indexOf(THUMB_DIR + "/") === 0) {
+          removedFiles.push(item.thumb);
+        }
+
+        setMsg(listMsg, "Удаляю…", "");
+        videosData.videos.splice(idx, 1);
+        editingId = null;
+        renderList();
+
+        saveList("videos: remove " + title.slice(0, 40)).then(function () {
+          // Удаляем сам файл и обложку (если что-то не вышло — ролик уже убран из списка)
+          var chain = Promise.resolve();
+          var failed = false;
+          removedFiles.forEach(function (path) {
+            chain = chain.then(function () {
+              return deleteRepoFile(path, "media: remove " + path.split("/").pop()).catch(function () { failed = true; });
+            });
+          });
+          return chain.then(function () {
+            setMsg(listMsg, "Ролик удалён." + (failed ? " Но файл в папке media/ удалить не удалось — удали его вручную на GitHub." : ""), failed ? "err" : "ok");
+          });
+        }).catch(function (err) {
+          reloadQuietly().then(function () {
+            setMsg(listMsg, errorText(err), "err");
+          });
+        });
+      }
+
+      // ===== Загрузка видеофайла =====
+      function resolveExt(file) {
+        var ext = extOf(file.name);
+        if (VIDEO_EXT.indexOf(ext) !== -1) return ext;
+        var mime = String(file.type || "").toLowerCase();
+        if (mime === "video/mp4") return "mp4";
+        if (mime === "video/webm") return "webm";
+        if (mime === "video/quicktime") return "mov";
+        if (mime === "video/x-m4v") return "m4v";
+        if (mime === "video/ogg") return "ogv";
+        return "";
+      }
+
+      function prettyName(name) {
+        var s = String(name || "").replace(/\.[^.]+$/, "").replace(/[_\s]+/g, " ").trim();
+        return s ? s.slice(0, 140) : "Видео";
+      }
+
+      function slugifyBase(name) {
+        var s = String(name || "").replace(/\.[^.]+$/, "").toLowerCase();
+        s = s.replace(/[а-яё]/g, function (ch) { return TRANSLIT[ch] || ""; });
+        s = s.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        s = s.slice(0, 40).replace(/-+$/g, "");
+        return s || "video";
+      }
+
+      function uniqueMediaName(originalName, ext) {
+        var d = new Date();
+        var stamp = d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" +
+          pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+        var rand = Math.random().toString(36).slice(2, 6);
+        return slugifyBase(originalName) + "-" + stamp + "-" + rand + "." + ext;
+      }
+
+      function fileToBase64(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var s = String(reader.result);
+            resolve(s.slice(s.indexOf(",") + 1));
+          };
+          reader.onerror = function () { reject(new Error("Не удалось прочитать файл «" + file.name + "».")); };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function blobToBase64(blob) {
+        return fileToBase64(blob);
+      }
+
+      // Делает обложку 640×360 (JPEG) из кадра видео. Если браузер не смог — вернёт null.
+      function makeThumb(file) {
+        return new Promise(function (resolve) {
+          var url = URL.createObjectURL(file);
+          var video = document.createElement("video");
+          var finished = false;
+          var timers = [];
+
+          function finish(blob) {
+            if (finished) return;
+            finished = true;
+            timers.forEach(clearTimeout);
+            video.removeAttribute("src");
+            try { video.load(); } catch (e) {}
+            try { URL.revokeObjectURL(url); } catch (e) {}
+            resolve(blob || null);
+          }
+
+          function capture() {
+            if (finished) return;
+            try {
+              var w = 640, h = 360;
+              var vw = video.videoWidth || 0, vh = video.videoHeight || 0;
+              if (!vw || !vh) { finish(null); return; }
+              var canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              var ctx = canvas.getContext("2d");
+              var scale = Math.max(w / vw, h / vh);
+              var dw = vw * scale, dh = vh * scale;
+              ctx.drawImage(video, (w - dw) / 2, (h - dh) / 2, dw, dh);
+              canvas.toBlob(function (blob) { finish(blob); }, "image/jpeg", 0.8);
+            } catch (e) {
+              finish(null);
+            }
+          }
+
+          timers.push(setTimeout(function () { finish(null); }, 10000));
+
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = "auto";
+          video.addEventListener("error", function () { finish(null); });
+          video.addEventListener("loadeddata", function () {
+            if (finished) return;
+            var dur = isFinite(video.duration) ? video.duration : 0;
+            var t = 0.5;
+            if (dur && dur < 1.2) t = Math.max(0.05, dur / 2);
+            var captured = false;
+            function onceCapture() {
+              if (captured || finished) return;
+              captured = true;
+              capture();
+            }
+            video.addEventListener("seeked", onceCapture, { once: true });
+            try { video.currentTime = t; } catch (e) { onceCapture(); }
+            timers.push(setTimeout(onceCapture, 2500));
+          }, { once: true });
+
+          video.src = url;
+        });
+      }
+
+      function setProgress(ratio) {
+        var pct = Math.max(0, Math.min(100, Math.round(ratio * 100)));
+        uploadBar.style.width = pct + "%";
+      }
+
+      function updateFileSelection() {
+        var files = fileInput.files;
+        var n = files ? files.length : 0;
+        var single = n === 1;
+
+        if (!n) {
+          dropTitle.textContent = "Выбери видеофайл или перетащи его сюда";
+          dropHint.textContent = "MP4, WebM, MOV, M4V или OGV · до 90 МБ (лучше до 30–50 МБ)";
+        } else if (single) {
+          dropTitle.textContent = files[0].name;
+          dropHint.textContent = fmtSize(files[0].size) + " · нажми «Загрузить»";
+        } else {
+          dropTitle.textContent = "Выбрано: " + n + " " + plural(n, "файл", "файла", "файлов");
+          var names = [];
+          for (var i = 0; i < n; i++) names.push(files[i].name + " (" + fmtSize(files[i].size) + ")");
+          dropHint.textContent = names.join(", ");
+        }
+
+        fileTitle.disabled = !single;
+        fileDesc.disabled = !single;
+        fileTitle.placeholder = n > 1 ? "Названия возьмутся из имён файлов" : "Например: Лучший забег";
+        fileDesc.placeholder = n > 1 ? "Описания необязательны (можно добавить позже)" : "Необязательно";
+        if (!single) {
+          fileTitle.value = "";
+          fileDesc.value = "";
+        }
+      }
+
+      function handleUpload() {
+        var files = Array.prototype.slice.call(fileInput.files || []);
+        if (!files.length) {
+          setMsg(uploadMsg, "Сначала выбери видеофайл (или перетащи его в рамку).", "err");
+          return Promise.resolve();
+        }
+        if (!token) return Promise.resolve();
+
+        for (var c = 0; c < files.length; c++) {
+          var check = files[c];
+          if (!resolveExt(check)) {
+            setMsg(uploadMsg, "Файл «" + check.name + "» не поддерживается. Нужен MP4, WebM, MOV, M4V или OGV.", "err");
+            return Promise.resolve();
+          }
+          if (!check.size) {
+            setMsg(uploadMsg, "Файл «" + check.name + "» пустой.", "err");
+            return Promise.resolve();
+          }
+          if (check.size > MAX_FILE_BYTES) {
+            setMsg(uploadMsg, "Файл «" + check.name + "» весит " + fmtSize(check.size) + " — это больше лимита 90 МБ. Сожми его или загрузи на YouTube/Rutube и добавь ссылкой.", "err");
+            return Promise.resolve();
+          }
+        }
+
+        setBusy(uploadBtn, true);
+        uploadProgress.hidden = false;
+        setProgress(0);
+        setMsg(uploadMsg, "");
+
+        var single = files.length === 1;
+        var customTitle = single ? fileTitle.value.trim().slice(0, 140) : "";
+        var customDesc = single ? fileDesc.value.trim().slice(0, 300) : "";
+        var doneCount = 0;
+
+        return syncList().then(function () {
+          var chain = Promise.resolve();
+          files.forEach(function (file, i) {
+            chain = chain.then(function () {
+              var label = "Файл " + (i + 1) + " из " + files.length + ": ";
+              var ext = resolveExt(file);
+              var baseName = uniqueMediaName(file.name, ext);
+              var relPath = MEDIA_DIR + "/" + baseName;
+              setProgress(0);
+
+              setMsg(uploadMsg, label + "создаю обложку…", "");
+              return makeThumb(file).then(function (thumbBlob) {
+                setMsg(uploadMsg, label + "читаю файл (" + fmtSize(file.size) + ")…", "");
+                return fileToBase64(file).then(function (videoB64) {
+                  setMsg(uploadMsg, label + "загружаю видео… 0%", "");
+                  return ghPut(relPath, {
+                    message: "media: " + baseName,
+                    content: videoB64,
+                    branch: REPO.branch
+                  }, function (ratio) {
+                    setProgress(ratio);
+                    setMsg(uploadMsg, label + "загружаю видео… " + Math.round(ratio * 100) + "%", "");
+                  }).then(function () {
+                    setProgress(1);
+                    if (!thumbBlob) return "";
+                    setMsg(uploadMsg, label + "загружаю обложку…", "");
+                    var thumbName = baseName.replace(/\.[^.]+$/, "") + ".jpg";
+                    var thumbPath = THUMB_DIR + "/" + thumbName;
+                    return blobToBase64(thumbBlob).then(function (thumbB64) {
+                      return ghPut(thumbPath, {
+                        message: "media: " + thumbName,
+                        content: thumbB64,
+                        branch: REPO.branch
+                      });
+                    }).then(function () { return thumbPath; }).catch(function () { return ""; });
+                  }).then(function (thumbRel) {
+                    videosData.videos.unshift({
+                      id: makeId(),
+                      type: "file",
+                      title: (single && customTitle) ? customTitle : prettyName(file.name),
+                      description: single ? customDesc : "",
+                      file: relPath,
+                      thumb: thumbRel || "",
+                      added: new Date().toISOString()
+                    });
+                    setMsg(uploadMsg, label + "сохраняю список…", "");
+                    return saveList("videos: add " + baseName).then(function () {
+                      doneCount++;
+                      renderList();
+                    });
+                  });
+                });
+              });
+            });
+          });
+          return chain;
+        }).then(function () {
+          fileInput.value = "";
+          updateFileSelection();
+          fileTitle.value = "";
+          fileDesc.value = "";
+          setProgress(100);
+          uploadProgress.hidden = true;
+          setMsg(uploadMsg, doneCount === 1
+            ? "Видео загружено. На сайте оно появится в течение 1–10 минут (обнови вкладку «Видео»)."
+            : "Загружено видео: " + doneCount + ". На сайте они появятся в течение 1–10 минут.", "ok");
+        }).catch(function (err) {
+          uploadProgress.hidden = true;
+          var prefix = doneCount ? "Готово: " + doneCount + " из " + files.length + ". " : "";
+          reloadQuietly().then(function () {
+            setMsg(uploadMsg, prefix + errorText(err), "err");
+          });
+        }).then(function () {
+          setBusy(uploadBtn, false);
+        });
+      }
+
+      // ===== Ссылки =====
+      function parseVideoLink(raw) {
+        var input = String(raw || "").trim();
+        if (!input) throw new Error("Вставь ссылку на ролик.");
+        if (!/^https?:\/\//i.test(input)) input = "https://" + input;
+        var u;
+        try {
+          u = new URL(input);
+        } catch (e) {
+          throw new Error("Это не похоже на ссылку. Пример: https://youtu.be/…");
+        }
+        if (u.protocol !== "https:" && u.protocol !== "http:") {
+          throw new Error("Подходит только ссылка http:// или https://.");
+        }
+        if (/\s/.test(input)) {
+          throw new Error("В ссылке не должно быть пробелов. Скопируй её из адресной строки браузера.");
+        }
+        if (u.hostname.indexOf(".") === -1 || !/^[a-z0-9.-]+$/i.test(u.hostname)) {
+          throw new Error("Это не похоже на ссылку. Пример: https://youtu.be/…");
+        }
+        var host = u.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
+
+        // YouTube
+        var ytId = "";
+        if (host === "youtu.be") {
+          ytId = u.pathname.split("/").filter(Boolean)[0] || "";
+        } else if (host === "youtube.com" || host === "music.youtube.com" || host === "youtube-nocookie.com") {
+          if (u.pathname === "/watch") {
+            ytId = u.searchParams.get("v") || "";
+          } else {
+            var ytMatch = /^\/(?:shorts|embed|live|v)\/([^\/?#]+)/.exec(u.pathname);
+            if (ytMatch) ytId = ytMatch[1];
+          }
+        }
+        if (ytId) {
+          if (!/^[A-Za-z0-9_-]{6,20}$/.test(ytId)) {
+            throw new Error("Не удалось разобрать ссылку YouTube — проверь её.");
+          }
+          return { type: "youtube", url: "https://www.youtube.com/watch?v=" + ytId, videoId: ytId };
+        }
+
+        // Rutube
+        if (host === "rutube.ru" || host === "rutube.su") {
+          var rtMatch = /^\/(?:video|shorts|embed|play\/embed)\/([A-Za-z0-9_-]{8,})/.exec(u.pathname);
+          if (rtMatch) {
+            return { type: "rutube", url: "https://rutube.ru/video/" + rtMatch[1] + "/", videoId: rtMatch[1] };
+          }
+        }
+
+        // VK Видео
+        if (host === "vk.com" || host === "vk.ru" || host === "vkvideo.ru") {
+          var oid = null, vid = null, hash = "";
+          var vkMatch = /^\/video(-?\d+)_(\d+)/.exec(u.pathname);
+          if (vkMatch) {
+            oid = vkMatch[1];
+            vid = vkMatch[2];
+          }
+          if (oid == null) {
+            var z = u.searchParams.get("z") || "";
+            var zMatch = /video(-?\d+)_(\d+)/.exec(z);
+            if (zMatch) {
+              oid = zMatch[1];
+              vid = zMatch[2];
+            }
+          }
+          if (u.pathname.indexOf("/video_ext.php") === 0 && u.searchParams.get("oid") != null && u.searchParams.get("id") != null) {
+            oid = u.searchParams.get("oid");
+            vid = u.searchParams.get("id");
+            hash = u.searchParams.get("hash") || "";
+          }
+          if (oid != null && vid != null) {
+            if (!/^-?\d+$/.test(oid) || !/^\d+$/.test(vid)) {
+              throw new Error("Не удалось разобрать ссылку VK — проверь её.");
+            }
+            if (!hash) {
+              var decoded = "";
+              try { decoded = decodeURIComponent(u.pathname + "?" + u.search); } catch (e) { decoded = u.pathname + "?" + u.search; }
+              var hMatch = /video-?\d+_\d+\/([0-9a-fA-F]{6,40})/.exec(decoded);
+              if (hMatch) hash = hMatch[1];
+            }
+            var vkResult = { type: "vk", oid: oid, vid: vid, url: "https://vk.com/video" + oid + "_" + vid };
+            if (hash) vkResult.hash = hash;
+            return vkResult;
+          }
+        }
+
+        // Прямая ссылка на видеофайл
+        if (VIDEO_EXT.indexOf(extOf(u.pathname)) !== -1) {
+          return { type: "direct", url: u.href };
+        }
+
+        // Любая другая ссылка — откроется в новой вкладке
+        return { type: "link", url: u.href };
+      }
+
+      function defaultLinkTitle(parsed) {
+        if (parsed.type === "youtube") return "YouTube";
+        if (parsed.type === "rutube") return "Rutube";
+        if (parsed.type === "vk") return "VK Видео";
+        try {
+          var u = new URL(parsed.url);
+          if (parsed.type === "direct") {
+            var name = (u.pathname.split("/").pop() || "").replace(/\.[^.]+$/, "");
+            return name || "Видео";
+          }
+          return u.hostname.replace(/^www\./, "") || "Ссылка";
+        } catch (e) {
+          return "Ссылка";
+        }
+      }
+
+      function handleAddLink() {
+        var parsed;
+        try {
+          parsed = parseVideoLink(linkUrl.value);
+        } catch (err) {
+          setMsg(linkMsg, err.message, "err");
+          return Promise.resolve();
+        }
+        var title = linkTitle.value.trim().slice(0, 140) || defaultLinkTitle(parsed);
+        var desc = linkDesc.value.trim().slice(0, 300);
+
+        setBusy(linkBtn, true);
+        setMsg(linkMsg, "");
+
+        return syncList().then(function () {
+          var entry = { id: makeId() };
+          Object.keys(parsed).forEach(function (key) { entry[key] = parsed[key]; });
+          entry.title = title;
+          entry.description = desc;
+          entry.added = new Date().toISOString();
+          videosData.videos.unshift(entry);
+          renderList();
+          return saveList("videos: add " + entry.type).then(function () {
+            linkUrl.value = "";
+            linkTitle.value = "";
+            linkDesc.value = "";
+            setMsg(linkMsg, "Ссылка добавлена (" + (TYPE_LABEL[entry.type] || "ссылка") + "). На сайте появится в течение 1–10 минут.", "ok");
+          });
+        }).catch(function (err) {
+          reloadQuietly().then(function () {
+            setMsg(linkMsg, errorText(err), "err");
+          });
+        }).then(function () {
+          setBusy(linkBtn, false);
+        });
+      }
+
+      // ===== События =====
+      loginBtn.addEventListener("click", submitLogin);
+
+      [loginUser, loginPass].forEach(function (input) {
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitLogin();
+          }
+        });
+      });
+
+      tokenBtn.addEventListener("click", submitToken);
+
+      backBtn.addEventListener("click", function () {
+        setMsg(authMsg, "");
+        authToken.value = "";
+        showAuthStep("login");
+        loginUser.focus();
+      });
+
+      authToken.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitToken();
+        }
+      });
+
+      logoutBtn.addEventListener("click", leaveApp);
+
+      fileInput.addEventListener("change", updateFileSelection);
+      uploadBtn.addEventListener("click", handleUpload);
+      linkBtn.addEventListener("click", handleAddLink);
+
+      linkUrl.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); handleAddLink(); }
+      });
+
+      reloadBtn.addEventListener("click", function () {
+        setBusy(reloadBtn, true);
+        setMsg(listMsg, "");
+        loadList().then(function () { setBusy(reloadBtn, false); });
+      });
+
+      ["dragenter", "dragover"].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dropZone.classList.add("is-over");
+        });
+      });
+
+      ["dragleave", "dragend", "drop"].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+          if (evt === "dragleave" && e.relatedTarget && dropZone.contains(e.relatedTarget)) return;
+          dropZone.classList.remove("is-over");
+        });
+      });
+
+      dropZone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var dropped = e.dataTransfer && e.dataTransfer.files;
+        if (!dropped || !dropped.length) return;
+        try {
+          fileInput.files = dropped;
+          updateFileSelection();
+        } catch (err) {
+          setMsg(uploadMsg, "Браузер не дал принять файл перетаскиванием — выбери его через окно выбора.", "err");
+        }
+      });
+
+      // ===== Старт =====
+      updateFileSelection();
+      if (isUnlocked()) {
+        var stored = readStoredToken();
+        showAuthStep("token");
+        if (stored) {
+          authToken.value = stored.token;
+          authRemember.checked = stored.remember;
+          setMsg(authMsg, "Вхожу…", "");
+          login(stored.token, stored.remember, true);
+        }
+      } else {
+        showAuthStep("login");
+      }
+    })();
+  </script>
+</body>
+</html>
