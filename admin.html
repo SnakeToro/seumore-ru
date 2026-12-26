@@ -688,6 +688,12 @@
       color: #ffc3dc;
     }
 
+    .tag--tiktok {
+      border-color: rgba(37, 244, 238, 0.4);
+      background: rgba(254, 44, 85, 0.18);
+      color: #b8fbf8;
+    }
+
     .v-row__actions {
       flex: 0 0 auto;
       display: flex;
@@ -897,11 +903,11 @@
 
         <section class="panel" aria-labelledby="link-title-h">
           <h2 id="link-title-h">Добавить ссылку</h2>
-          <p class="hint">YouTube, Rutube, VK Видео или прямая ссылка на MP4/WebM. Такие ролики откроются во всплывающем плеере. Другие сайты откроются в новой вкладке.</p>
+          <p class="hint">YouTube, Rutube, VK Видео, TikTok или прямая ссылка на MP4/WebM. Такие ролики откроются во всплывающем плеере. Другие сайты откроются в новой вкладке. Для TikTok нужна полная ссылка вида <code>https://www.tiktok.com/@…/video/…</code> (короткие <code>vm.tiktok.com</code> не подойдут — открой их в браузере и скопируй адрес из строки браузера).</p>
 
           <div class="field">
             <label for="link-url">Ссылка</label>
-            <input type="url" id="link-url" placeholder="https://youtu.be/…" spellcheck="false" autocapitalize="off">
+            <input type="url" id="link-url" placeholder="https://youtu.be/… или https://www.tiktok.com/@…/video/…" spellcheck="false" autocapitalize="off">
           </div>
           <div class="field">
             <label for="link-title">Название</label>
@@ -947,6 +953,7 @@
         youtube: "YouTube",
         rutube: "Rutube",
         vk: "VK Видео",
+        tiktok: "TikTok",
         file: "Видео",
         direct: "Видео",
         link: "Ссылка"
@@ -2041,6 +2048,25 @@
           }
         }
 
+        // TikTok
+        // Короткие ссылки (vm.tiktok.com/…, vt.tiktok.com/…, tiktok.com/t/…) не содержат ID ролика,
+        // а раскрыть редирект из браузера нельзя (CORS), поэтому просим полную ссылку.
+        if (host === "vm.tiktok.com" || host === "vt.tiktok.com" || (host === "tiktok.com" && /^\/t\/[^\/]+/.test(u.pathname))) {
+          throw new Error("Это короткая ссылка TikTok — в ней нет ID ролика. Открой её в браузере, скопируй полный адрес из строки браузера (он будет вида https://www.tiktok.com/@…/video/…) и вставь сюда.");
+        }
+        if (host === "tiktok.com") {
+          var tkMatch =
+            /^\/(?:@[^\/]+\/)?(?:video|photo)\/(\d{6,25})/.exec(u.pathname) ||
+            /^\/embed\/(?:v2\/)?(\d{6,25})/.exec(u.pathname) ||
+            /^\/player\/v1\/(\d{6,25})/.exec(u.pathname) ||
+            /^\/v\/(\d{6,25})\.html/.exec(u.pathname);
+          if (tkMatch) {
+            var tkPath = u.pathname.replace(/\/+$/, "");
+            return { type: "tiktok", url: u.protocol + "//" + u.host + tkPath, videoId: tkMatch[1] };
+          }
+          throw new Error("Не удалось разобрать ссылку TikTok. Нужна полная ссылка вида https://www.tiktok.com/@…/video/… — открой ролик в браузере и скопируй адрес из строки браузера.");
+        }
+
         // Прямая ссылка на видеофайл
         if (VIDEO_EXT.indexOf(extOf(u.pathname)) !== -1) {
           return { type: "direct", url: u.href };
@@ -2054,6 +2080,7 @@
         if (parsed.type === "youtube") return "YouTube";
         if (parsed.type === "rutube") return "Rutube";
         if (parsed.type === "vk") return "VK Видео";
+        if (parsed.type === "tiktok") return "TikTok";
         try {
           var u = new URL(parsed.url);
           if (parsed.type === "direct") {

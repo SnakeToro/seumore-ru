@@ -969,6 +969,13 @@
       min-height: 240px;
     }
 
+    /* Вертикальные ролики (TikTok): сцена во всю ширину окна, а плеер 9:16 по центру */
+    .modal__stage.modal__stage--vertical {
+      aspect-ratio: auto;
+      height: min(72vh, 720px);
+      height: min(72dvh, 720px);
+    }
+
     .modal__stage > iframe,
     .modal__stage > video {
       position: absolute;
@@ -979,6 +986,15 @@
       border: 0;
       background: #000;
       object-fit: contain;
+    }
+
+    .modal__stage.modal__stage--vertical > iframe {
+      left: 50%;
+      right: auto;
+      width: auto;
+      max-width: 100%;
+      aspect-ratio: 9 / 16;
+      transform: translateX(-50%);
     }
 
     .modal__body {
@@ -1302,6 +1318,7 @@
         youtube: "YouTube",
         rutube: "Rutube",
         vk: "VK Видео",
+        tiktok: "TikTok",
         file: "Видео",
         direct: "Видео",
         link: "Ссылка"
@@ -1634,6 +1651,13 @@
             title,
             "autoplay; encrypted-media; fullscreen; picture-in-picture"
           ));
+        } else if (item.type === "tiktok" && item.videoId) {
+          modalStage.classList.add("modal__stage--vertical");
+          modalStage.appendChild(makeIframe(
+            "https://www.tiktok.com/player/v1/" + encodeURIComponent(item.videoId) + "?autoplay=1&rel=0",
+            title,
+            "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share"
+          ));
         } else if (item.type === "file" || item.type === "direct") {
           var src = videoSrc(item);
           if (src) {
@@ -1658,7 +1682,7 @@
           modalStage.appendChild(buildLinkStage(isHttpUrl(item.url) ? item.url : "", title));
         }
 
-        if ((item.type === "youtube" || item.type === "rutube" || item.type === "vk") && isHttpUrl(item.url)) {
+        if ((item.type === "youtube" || item.type === "rutube" || item.type === "vk" || item.type === "tiktok") && isHttpUrl(item.url)) {
           modalLink.href = item.url;
           modalLink.hidden = false;
         } else {
